@@ -28,13 +28,16 @@ ROLE_KEY = "role"
 LAST_QUERY_KEY = "last_query"  # the last successful query of the current turn
 PARIS = ZoneInfo("Europe/Paris")
 
-# The default model of the installed ADK (LlmAgent.DEFAULT_MODEL in 2.17.1), checked
-# against the Gemini API with this project's key. Override with GEMINI_MODEL.
-DEFAULT_MODEL = "gemini-3.5-flash"
+# Not ADK's own default (gemini-3.5-flash in 2.17.1): on the Gemini free tier that model
+# allows 20 requests per day, and one question costs 5-8 calls, so the evalset cannot
+# run on it. The evals in evals/README.md were measured on this model. Override with
+# GEMINI_MODEL.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 def model_name() -> str:
-    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    # `or`, not a getenv default: .env.example ships an empty GEMINI_MODEL=.
+    return os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
 
 
 def model() -> Gemini:
