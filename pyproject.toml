@@ -1,0 +1,46 @@
+[project]
+name = "bi-assistant"
+version = "0.1.0"
+description = "Multi-agent BI and BigQuery cost-observability assistant (Google ADK reference implementation)"
+requires-python = ">=3.12"
+dependencies = [
+    "google-adk>=2.17.1",
+    "google-cloud-bigquery>=3.47.2",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "sqlglot>=30.41.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261217",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# data/ holds standalone scripts (seed.py, workload.py); tests import them directly.
+pythonpath = ["data", "tests"]
+markers = [
+    "postgres: needs a running Postgres at DATABASE_URL (skipped if unreachable)",
+    "bigquery: needs real GCP credentials; run manually with `make test-bq`, never in CI",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "data", "tests"]
+ignore_missing_imports = true
