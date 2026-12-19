@@ -1,0 +1,17 @@
+{
+  "criteria": {
+    "tool_trajectory_avg_score": {
+      "threshold": 1.0,
+      "match_type": "IN_ORDER",
+      "ignore_args": true
+    },
+    "voltgrid_checks": 1.0
+  },
+  "custom_metrics": {
+    "voltgrid_checks": {
+      "code_config": {"name": "bi_assistant.eval_checks.voltgrid_checks"},
+      "description": "Share of the case's CHECK rubrics that pass (route, tools, reference numbers, leaks)."
+    }
+  },
+  "parallelism": 1
+}
