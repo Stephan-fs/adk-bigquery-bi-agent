@@ -9,3 +9,4 @@ __pycache__/
 service-account*.json
 logs/
 CLAUDE.md
+.adk/
