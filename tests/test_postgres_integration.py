@@ -112,7 +112,9 @@ def test_utilization_metric(loaded: tuple) -> None:
     )
     capacity = station["num_connectors"] * (NOV_END - NOV_START).total_seconds()
     assert rows["ST-LYO-001"] == pytest.approx(busy / capacity, rel=1e-9)
-    assert not any(sid.startswith("ST-") and "-T" in sid for sid in rows), "test stations leaked"
+    # Use the is_test flag, not the id pattern: "-T" would also match Toulouse (ST-TOU-*).
+    test_ids = {s["station_id"] for s in data["stations"] if s["is_test"]}
+    assert not test_ids & rows.keys(), "test stations leaked"
     assert all(0 <= u <= 1 for u in rows.values())
 
 
