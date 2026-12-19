@@ -29,8 +29,8 @@ def test_different_seed_gives_different_data(data: dict) -> None:
 
 
 def test_volume_stays_small(data: dict) -> None:
-    # Keeps BigQuery storage and scans far inside the free tier.
-    assert 50_000 < len(data["sessions"]) < 200_000
+    # Keeps BigQuery storage and scans far inside the free tier (~1.5 months of data).
+    assert 10_000 < len(data["sessions"]) < 100_000
 
 
 def test_rows_have_exactly_the_schema_columns(data: dict) -> None:
@@ -66,7 +66,10 @@ def test_missing_tariffs_leave_amount_null(data: dict) -> None:
 
 def test_paris_has_two_tariff_periods(data: dict) -> None:
     paris = [t for t in data["tariffs"] if t["station_id"].startswith("ST-PAR-0")]
-    assert {t["valid_from"] for t in paris} == {seed.date(2025, 1, 1), seed.PARIS_PRICE_CHANGE}
+    assert {t["valid_from"] for t in paris} == {
+        seed.date(2025, 1, 1),
+        seed.paris_price_change(seed.default_window()[0]),
+    }
 
 
 def test_timestamps_are_stored_in_utc(data: dict) -> None:
@@ -119,3 +122,17 @@ def test_peak_definition() -> None:
     assert seed.is_peak(datetime(2026, 11, 2, 19, 59))  # Monday 19:59
     assert not seed.is_peak(datetime(2026, 11, 2, 20, 0))  # Monday 20:00
     assert not seed.is_peak(datetime(2026, 11, 7, 8, 30))  # Saturday
+
+
+def test_window_fits_the_bigquery_sandbox_and_covers_last_month() -> None:
+    # The sandbox deletes partitions older than 60 days; "last month" must be complete.
+    for today in [seed.date(2026, 12, 19), seed.date(2027, 1, 1), seed.date(2027, 3, 30)]:
+        start, end = seed.default_window(today)
+        lm_start, lm_end = seed.last_month(today)
+        assert start == lm_start and lm_end <= end == today
+        assert (today - start).days <= 60
+
+
+def test_last_month_contains_both_paris_tariff_periods() -> None:
+    start, end = seed.last_month()
+    assert start < seed.paris_price_change(start) < end

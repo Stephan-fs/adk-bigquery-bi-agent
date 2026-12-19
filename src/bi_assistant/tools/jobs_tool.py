@@ -122,8 +122,8 @@ def _partition_findings(
                     "filter on it, so every partition is scanned."
                 ),
                 rewrite=(
-                    f"Add a range on the raw column, e.g. {column} >= TIMESTAMP('2026-11-01') "
-                    f"AND {column} < TIMESTAMP('2026-12-01')."
+                    f"Add a range on the raw column, e.g. {column} >= TIMESTAMP('YYYY-MM-01') "
+                    f"AND {column} < TIMESTAMP('YYYY-MM-01') (next month)."
                 ),
             )
         ]

@@ -15,8 +15,8 @@ from bi_assistant.catalog import DATA_DIR
 
 # How to fill the @period_start / @period_end placeholders, per dialect.
 PARAMETER_EXAMPLES = {
-    "bigquery": "@period_start -> TIMESTAMP('2026-11-01', 'Europe/Paris')",
-    "postgres": "@period_start -> TIMESTAMPTZ '2026-11-01 00:00 Europe/Paris'",
+    "bigquery": "@period_start -> TIMESTAMP('YYYY-MM-DD', 'Europe/Paris')",
+    "postgres": "@period_start -> TIMESTAMPTZ 'YYYY-MM-DD 00:00 Europe/Paris'",
 }
 
 

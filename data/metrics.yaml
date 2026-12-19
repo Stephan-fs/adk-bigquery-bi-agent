@@ -9,8 +9,8 @@
 #
 # Parameters use @name syntax and are replaced with dialect-specific literals:
 #   @period_start / @period_end  timestamp, half-open [start, end), from Europe/Paris
-#                                local boundaries, e.g. TIMESTAMP('2026-11-01', 'Europe/Paris')
-#                                (BigQuery) or TIMESTAMPTZ '2026-11-01 00:00 Europe/Paris'.
+#                                local boundaries, e.g. TIMESTAMP('YYYY-MM-DD', 'Europe/Paris')
+#                                (BigQuery) or TIMESTAMPTZ 'YYYY-MM-DD 00:00 Europe/Paris'.
 
 version: 1
 
@@ -38,8 +38,8 @@ global_rules:
         filter started_at >= period start minus 1 day.
     - id: last_month
       text: >
-        "Last month" means the previous full calendar month in Europe/Paris time. With
-        the seeded data that is November 2026.
+        "Last month" means the previous full calendar month in Europe/Paris time,
+        relative to today's date. The seed covers last month and this month to date.
 
 metrics:
   - name: utilization_rate
@@ -182,8 +182,8 @@ metrics:
     depends_on: [failed_session, peak_vs_offpeak]
     caveats:
       - Join tariffs on station_id AND the session's local date falling in
-        [valid_from, valid_to); valid_to NULL means still valid. Paris tariffs changed
-        on 2026-09-01.
+        [valid_from, valid_to); valid_to NULL means still valid. Paris tariffs change
+        mid-month (read the dates from tariffs.valid_from).
       - Failed sessions at stations with no tariff cannot be valued. Exclude them and
         report their count.
       - This is an estimate based on the requested energy, not a billed amount.

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+import seed
 import sqlglot
 import workload
 import yaml
@@ -20,15 +21,17 @@ REQUIRED_METRICS = {
     "peak_vs_offpeak",
 }
 
-# Literal values used to replace @parameters before parsing, per dialect.
+# Literal values used to replace @parameters before parsing, per dialect: "last month",
+# the same rolling period the seed always covers.
+PERIOD_START, PERIOD_END = seed.last_month()
 PARAM_LITERALS = {
     "bigquery": {
-        "@period_start": "TIMESTAMP('2026-11-01', 'Europe/Paris')",
-        "@period_end": "TIMESTAMP('2026-12-01', 'Europe/Paris')",
+        "@period_start": f"TIMESTAMP('{PERIOD_START}', 'Europe/Paris')",
+        "@period_end": f"TIMESTAMP('{PERIOD_END}', 'Europe/Paris')",
     },
     "postgres": {
-        "@period_start": "TIMESTAMPTZ '2026-11-01 00:00 Europe/Paris'",
-        "@period_end": "TIMESTAMPTZ '2026-12-01 00:00 Europe/Paris'",
+        "@period_start": f"TIMESTAMPTZ '{PERIOD_START} 00:00 Europe/Paris'",
+        "@period_end": f"TIMESTAMPTZ '{PERIOD_END} 00:00 Europe/Paris'",
     },
 }
 

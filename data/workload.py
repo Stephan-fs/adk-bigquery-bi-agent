@@ -19,7 +19,10 @@ import argparse
 import os
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta
+
+import seed  # data/seed.py: same "last month" window as the seeded data
 
 # Hard ceiling per BigQuery job. The whole dataset is a few tens of MB, so 1 GB can only
 # be hit by a bug, and then the job fails instead of billing.
@@ -35,7 +38,8 @@ class WorkloadQuery:
     repeat: int = 1  # bad queries run several times so they dominate the history
 
 
-QUERIES: list[WorkloadQuery] = [
+# SQL templates: {start}, {end}, {week_start}, {month} are filled by build_queries().
+_TEMPLATES: list[WorkloadQuery] = [
     # ---- deliberately bad -------------------------------------------------------------
     WorkloadQuery(
         "raw_select_star",
@@ -52,8 +56,8 @@ QUERIES: list[WorkloadQuery] = [
         # The date filter cannot prune anything: sessions_raw has no partitions.
         """SELECT station_id, SUM(energy_kwh) AS kwh
            FROM voltgrid.sessions_raw
-           WHERE started_at >= TIMESTAMP '2026-11-01 00:00:00+01:00'
-             AND started_at < TIMESTAMP '2026-12-01 00:00:00+01:00'
+           WHERE started_at >= TIMESTAMP '{start}'
+             AND started_at < TIMESTAMP '{end}'
            GROUP BY station_id""",
         repeat=4,
     ),
@@ -75,7 +79,7 @@ QUERIES: list[WorkloadQuery] = [
         # Wrapping the partition column in a function defeats partition pruning.
         """SELECT station_id, SUM(amount_eur) AS revenue
            FROM voltgrid.sessions
-           WHERE FORMAT_TIMESTAMP('%Y-%m', started_at) = '2026-11'
+           WHERE FORMAT_TIMESTAMP('%Y-%m', started_at) = '{month}'
            GROUP BY station_id""",
         repeat=2,
     ),
@@ -95,8 +99,8 @@ QUERIES: list[WorkloadQuery] = [
         "partition_filter_and_columns",
         """SELECT station_id, SUM(energy_kwh) AS kwh
            FROM voltgrid.sessions
-           WHERE started_at >= TIMESTAMP '2026-11-01 00:00:00+01:00'
-             AND started_at < TIMESTAMP '2026-12-01 00:00:00+01:00'
+           WHERE started_at >= TIMESTAMP '{start}'
+             AND started_at < TIMESTAMP '{end}'
            GROUP BY station_id""",
     ),
     WorkloadQuery(
@@ -106,8 +110,8 @@ QUERIES: list[WorkloadQuery] = [
         """SELECT session_id, started_at, energy_kwh, status
            FROM voltgrid.sessions
            WHERE station_id = 'ST-LYO-001'
-             AND started_at >= TIMESTAMP '2026-11-23 00:00:00+01:00'
-             AND started_at < TIMESTAMP '2026-11-30 00:00:00+01:00'""",
+             AND started_at >= TIMESTAMP '{week_start}'
+             AND started_at < TIMESTAMP '{end}'""",
     ),
     WorkloadQuery(
         "stations_lookup",
@@ -116,6 +120,25 @@ QUERIES: list[WorkloadQuery] = [
         "SELECT station_id, name, city FROM voltgrid.stations WHERE NOT is_test",
     ),
 ]
+
+
+def build_queries(month_start: date, month_end: date) -> list[WorkloadQuery]:
+    """Fill the templates for one calendar month, the same "last month" the seed covers."""
+
+    def ts(d: date) -> str:
+        # Explicit Paris offset (+01:00 or +02:00 with DST), readable by both engines.
+        return datetime.combine(d, datetime.min.time(), tzinfo=seed.PARIS).isoformat(sep=" ")
+
+    values = {
+        "start": ts(month_start),
+        "end": ts(month_end),
+        "week_start": ts(month_end - timedelta(days=7)),
+        "month": f"{month_start:%Y-%m}",
+    }
+    return [replace(q, sql=q.sql.format(**values)) for q in _TEMPLATES]
+
+
+QUERIES = build_queries(*seed.last_month())
 
 
 def run_bigquery(project: str, dataset: str, location: str) -> None:

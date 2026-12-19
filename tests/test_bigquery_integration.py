@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 import pytest
+import seed
 from test_data_sql import METRICS, bind
 
 from bi_assistant.db.bigquery import BigQueryBackend
@@ -33,9 +34,10 @@ def test_metric_sql_dry_runs(bq: BigQueryBackend, metric: dict) -> None:
 
 
 def test_partition_pruning_is_real(bq: BigQueryBackend) -> None:
+    start, end = seed.last_month()
     month = (
-        "SELECT station_id FROM voltgrid.{t} WHERE started_at >= TIMESTAMP('2026-11-01') "
-        "AND started_at < TIMESTAMP('2026-12-01')"
+        f"SELECT station_id FROM voltgrid.{{t}} WHERE started_at >= TIMESTAMP('{start}') "
+        f"AND started_at < TIMESTAMP('{end}')"
     )
     pruned = bq.estimate_bytes(month.format(t="sessions"))
     full = bq.estimate_bytes(month.format(t="sessions_raw"))
