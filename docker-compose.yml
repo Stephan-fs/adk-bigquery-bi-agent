@@ -1,6 +1,9 @@
 services:
   db:
     image: postgres:16
+    # pg_stat_statements gives the cost optimizer a real query history in Postgres mode,
+    # the local stand-in for BigQuery's INFORMATION_SCHEMA.JOBS. It ships with the image.
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_USER: voltgrid
       POSTGRES_PASSWORD: voltgrid  # local throwaway database only, never a real secret

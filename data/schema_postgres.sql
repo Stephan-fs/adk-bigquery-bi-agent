@@ -3,6 +3,11 @@
 -- `voltgrid.sessions` work unchanged on both backends.
 -- Same conventions: timestamps in UTC (timestamptz), no enforced primary keys.
 
+-- Query history for the cost optimizer (needs shared_preload_libraries, see docker-compose.yml).
+-- SCHEMA public matters: search_path starts with "$user" = voltgrid, so without it the
+-- extension would land in the voltgrid schema and be dropped by the line below.
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements SCHEMA public;
+
 DROP SCHEMA IF EXISTS voltgrid CASCADE;
 CREATE SCHEMA voltgrid;
 
