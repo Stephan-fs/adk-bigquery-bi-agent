@@ -37,7 +37,8 @@ def costly_queries(backend: Backend, *, days: int = 7, limit: int = 10) -> list[
             {
                 "query": job.query,
                 "runs": job.runs,
-                "total_bytes": job.total_bytes,
+                "bytes_processed": job.bytes_processed,
+                "bytes_billed": job.bytes_billed,
                 "avg_ms": round(job.avg_ms, 1),
                 "labels": job.labels,
                 "findings": [f.model_dump(exclude_none=True) for f in findings],

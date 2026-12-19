@@ -99,7 +99,8 @@ class BigQueryBackend(Backend):
             SELECT
               query,
               COUNT(*) AS runs,
-              SUM(IFNULL(total_bytes_billed, 0)) AS total_bytes,
+              SUM(IFNULL(total_bytes_processed, 0)) AS bytes_processed,
+              SUM(IFNULL(total_bytes_billed, 0)) AS bytes_billed,
               AVG(TIMESTAMP_DIFF(end_time, start_time, MILLISECOND)) AS avg_ms,
               ANY_VALUE((SELECT value FROM UNNEST(labels) WHERE key = 'component')) AS component,
               ANY_VALUE((SELECT value FROM UNNEST(labels) WHERE key = 'pattern')) AS pattern
@@ -112,7 +113,7 @@ class BigQueryBackend(Backend):
               AND REGEXP_CONTAINS(query, r'\\b{DATASET}\\.')
               AND NOT REGEXP_CONTAINS(query, r'INFORMATION_SCHEMA')
             GROUP BY query
-            ORDER BY total_bytes DESC
+            ORDER BY bytes_processed DESC
             LIMIT @limit
         """
         rows = self._metadata_query(
@@ -126,7 +127,8 @@ class BigQueryBackend(Backend):
             JobStat(
                 query=r["query"],
                 runs=int(r["runs"]),
-                total_bytes=int(r["total_bytes"]),
+                bytes_processed=int(r["bytes_processed"]),
+                bytes_billed=int(r["bytes_billed"]),
                 avg_ms=float(r["avg_ms"] or 0),
                 labels={k: r[k] for k in ("component", "pattern") if r[k]},
             )

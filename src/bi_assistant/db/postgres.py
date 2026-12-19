@@ -90,7 +90,7 @@ class PostgresBackend(Backend):
             SELECT query,
                    SUM(calls) AS runs,
                    SUM(shared_blks_hit + shared_blks_read)
-                     * current_setting('block_size')::bigint AS total_bytes,
+                     * current_setting('block_size')::bigint AS bytes_processed,
                    SUM(total_exec_time) / SUM(calls) AS avg_ms
             FROM pg_stat_statements
             WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
@@ -98,7 +98,7 @@ class PostgresBackend(Backend):
               AND query ILIKE %s
               AND query NOT ILIKE %s
             GROUP BY query
-            ORDER BY total_bytes DESC
+            ORDER BY bytes_processed DESC
             LIMIT %s
         """
         try:
@@ -114,7 +114,7 @@ class PostgresBackend(Backend):
             JobStat(
                 query=r["query"],
                 runs=int(r["runs"]),
-                total_bytes=int(r["total_bytes"]),
+                bytes_processed=int(r["bytes_processed"]),
                 avg_ms=float(r["avg_ms"]),
             )
             for r in rows

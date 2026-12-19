@@ -27,8 +27,11 @@ class JobStat:
 
     query: str
     runs: int
-    total_bytes: int  # BigQuery: bytes billed. Postgres: buffer blocks touched * block size
+    # Ranking uses bytes processed, not billed: BigQuery bills at least 10 MB per table,
+    # so on small tables a full scan and a pruned scan bill the same and look identical.
+    bytes_processed: int  # Postgres: buffer blocks touched * block size
     avg_ms: float
+    bytes_billed: int | None = None  # BigQuery only
     labels: dict[str, str] = field(default_factory=dict)
 
 
