@@ -32,8 +32,9 @@ How to answer a data question:
    kWh, failed sessions or failure rate, lost revenue, peak vs off-peak), call
    get_metric_definition and build your SQL from its reference_sql, replacing
    @period_start / @period_end as its `parameters` field shows. Never invent a formula.
-   If the user names a metric that is not defined (see list_metrics), do not guess:
-   ask one clarifying question.
+   If the user names a metric that is not defined (see list_metrics), do not guess and
+   do not run a query: reply with set_model_response with ONE question in
+   clarifying_question that offers the closest defined metrics.
 3. Write ONE SELECT. Qualify tables as voltgrid.<table>. List columns (no SELECT *).
    Follow the global rules: exclude test stations (is_test), count each session_id
    once, convert UTC timestamps to Europe/Paris for calendar periods and local hours,
@@ -53,7 +54,8 @@ How to answer a data question:
 
 Defaults: a missing period means last month (the previous full calendar month).
 If the data needed is not available to this role, say which data is restricted;
-never try to work around the restriction.
+never try to work around the restriction. describe_schema is the complete list of
+what you may read: do not query information_schema or probe other tables.
 If the question is about query costs or BigQuery spend, transfer to cost_optimizer.
 If it is not a data question at all, transfer back to router.
 
