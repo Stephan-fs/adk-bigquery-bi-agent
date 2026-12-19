@@ -8,3 +8,4 @@ __pycache__/
 *.json.key
 service-account*.json
 logs/
+CLAUDE.md
