@@ -7,6 +7,7 @@ Postgres has no bytes-billed concept, so the BigQuery mechanisms are approximate
   * job history   -> pg_stat_statements (enabled in docker-compose.yml).
   * read-only     -> every query runs in a READ ONLY transaction, a second layer behind
                      the SQL validator.
+  * time zone     -> SET LOCAL TimeZone, like BigQuery's time_zone connection property.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from typing import Any, LiteralString, cast
 import psycopg
 from psycopg.rows import dict_row
 
-from bi_assistant.catalog import DATASET
+from bi_assistant.catalog import BUSINESS_TIMEZONE, DATASET
 from bi_assistant.db.base import Backend, JobStat, QueryResult, TableInfo
 
 
@@ -40,6 +41,7 @@ class PostgresBackend(Backend):
     def estimate_bytes(self, sql: str) -> int | None:
         with self._connect() as conn:
             conn.execute("SET TRANSACTION READ ONLY")
+            conn.execute(_q(f"SET LOCAL TimeZone = '{BUSINESS_TIMEZONE}'"))
             row = conn.execute(_q(f"EXPLAIN (FORMAT JSON) {sql}")).fetchone()
             assert row is not None
             plan = row["QUERY PLAN"][0]["Plan"]
@@ -68,6 +70,7 @@ class PostgresBackend(Backend):
             # Must be the first statement of the transaction to take effect.
             conn.execute("SET TRANSACTION READ ONLY")
             conn.execute(_q(f"SET LOCAL statement_timeout = {int(timeout_s * 1000)}"))
+            conn.execute(_q(f"SET LOCAL TimeZone = '{BUSINESS_TIMEZONE}'"))
             start = time.perf_counter()
             cur = conn.execute(_q(sql))
             # Fetch one extra row only to know whether the result was cut.

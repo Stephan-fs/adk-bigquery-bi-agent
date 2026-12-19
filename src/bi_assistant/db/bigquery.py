@@ -11,13 +11,18 @@ import time
 from typing import Any
 
 from google.cloud import bigquery
+from google.cloud.bigquery.query import ConnectionProperty
 
-from bi_assistant.catalog import DATASET
+from bi_assistant.catalog import BUSINESS_TIMEZONE, DATASET
 from bi_assistant.db.base import Backend, JobStat, QueryResult, TableInfo
 
 # Byte cap for the adapter's own metadata queries (job history, table list).
 # INFORMATION_SCHEMA queries bill a 10 MB minimum, so the cap must sit above that.
 METADATA_MAX_BYTES = 200_000_000
+
+# Session time zone for every job (checked against BigQuery: with it, TIMESTAMP
+# '2026-11-01 00:00:00' is Paris midnight and EXTRACT(HOUR ...) is the local hour).
+_TIME_ZONE = [ConnectionProperty("time_zone", BUSINESS_TIMEZONE)]
 
 
 def region_qualifier(location: str) -> str:
@@ -74,7 +79,9 @@ class BigQueryBackend(Backend):
         )
 
     def estimate_bytes(self, sql: str) -> int | None:
-        config = bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
+        config = bigquery.QueryJobConfig(
+            dry_run=True, use_query_cache=False, connection_properties=_TIME_ZONE
+        )
         job = self.client.query(sql, job_config=config)
         return job.total_bytes_processed
 
@@ -93,6 +100,7 @@ class BigQueryBackend(Backend):
             labels=labels,
             job_timeout_ms=int(timeout_s * 1000),  # server side: BigQuery cancels the job
             query_parameters=params or [],
+            connection_properties=_TIME_ZONE,
         )
         start = time.perf_counter()
         job = self.client.query(sql, job_config=config)

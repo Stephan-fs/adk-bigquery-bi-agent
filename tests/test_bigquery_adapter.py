@@ -65,3 +65,19 @@ def test_region_qualifier(location: str, expected: str) -> None:
 def test_region_qualifier_rejects_injection() -> None:
     with pytest.raises(ValueError):
         region_qualifier("eu`.x; --")
+
+
+def test_every_job_runs_in_paris_time() -> None:
+    client = MagicMock()
+    result = client.query.return_value.result.return_value
+    result.__iter__.return_value = iter([])
+    result.total_rows = 0
+    result.schema = []
+    backend = backend_with(client)
+    for call in (
+        lambda: backend.estimate_bytes("SELECT 1"),
+        lambda: backend.execute("SELECT 1", max_rows=1, timeout_s=1, max_bytes_billed=1, labels={}),
+    ):
+        call()
+        props = {p.key: p.value for p in sent_config(client).connection_properties}
+        assert props == {"time_zone": "Europe/Paris"}

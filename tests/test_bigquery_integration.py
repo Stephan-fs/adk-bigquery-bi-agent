@@ -94,3 +94,15 @@ def test_service_account_cannot_write(bq: BigQueryBackend) -> None:
             "CREATE TABLE voltgrid.should_not_exist AS SELECT 1 AS x",
             job_config=bigquery.QueryJobConfig(maximum_bytes_billed=10_000_000),
         ).result()
+
+
+def test_session_time_zone_is_paris(bq: BigQueryBackend) -> None:
+    r = bq.execute(
+        "SELECT EXTRACT(HOUR FROM TIMESTAMP '2026-11-01 12:00:00+00') AS h, "
+        "TIMESTAMP '2026-11-01 00:00:00' = TIMESTAMP '2026-10-31 23:00:00+00' AS literal_is_paris",
+        max_rows=1,
+        timeout_s=30,
+        max_bytes_billed=10_000_000,
+        labels={"app": "voltgrid", "component": "test"},
+    )
+    assert r.rows == [{"h": 13, "literal_is_paris": True}]

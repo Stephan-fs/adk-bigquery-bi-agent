@@ -18,6 +18,11 @@ from sqlglot import exp
 # also the Postgres schema name, so the same SQL text works on both backends.
 DATASET = "voltgrid"
 
+# Business time. Timestamps are stored in UTC, but every query runs with this as the
+# session time zone, so a literal without a zone (TIMESTAMP '2026-11-01'), DATE(ts) and
+# EXTRACT(HOUR ...) mean Paris time on both engines, as the business means them.
+BUSINESS_TIMEZONE = "Europe/Paris"
+
 # src/bi_assistant/catalog.py -> repo root is three levels up. VOLTGRID_DATA_DIR overrides
 # it for installs where data/ is copied elsewhere (e.g. the Docker image).
 DATA_DIR = Path(os.getenv("VOLTGRID_DATA_DIR", Path(__file__).resolve().parents[2] / "data"))

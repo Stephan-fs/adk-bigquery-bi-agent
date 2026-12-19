@@ -80,3 +80,15 @@ def test_recent_jobs_reads_pg_stat_statements(pg: PostgresBackend) -> None:
                max_bytes_billed=0, labels={})  # fmt: skip
     jobs = pg.recent_jobs(days=7, limit=50)
     assert jobs and all("voltgrid." in j.query for j in jobs)
+
+
+def test_session_time_zone_is_paris(pg: PostgresBackend) -> None:
+    # A zone-less literal means Paris time, and EXTRACT(HOUR) is the local hour:
+    # noon UTC on 1 Nov is 13:00 in Paris (CET, UTC+1).
+    r = run(
+        pg,
+        "SELECT EXTRACT(HOUR FROM TIMESTAMPTZ '2026-11-01 12:00:00+00') AS h, "
+        "CAST(TIMESTAMP '2026-11-01 00:00:00' AS TIMESTAMPTZ) = "
+        "TIMESTAMPTZ '2026-10-31 23:00:00+00' AS literal_is_paris",
+    )
+    assert r.rows == [{"h": 13, "literal_is_paris": True}]
