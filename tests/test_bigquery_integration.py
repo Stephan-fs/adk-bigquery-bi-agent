@@ -10,6 +10,8 @@ import os
 
 import pytest
 import seed
+from google.api_core.exceptions import Forbidden
+from google.cloud import bigquery
 from test_data_sql import METRICS, bind
 
 from bi_assistant.db.bigquery import BigQueryBackend
@@ -24,7 +26,11 @@ def bq() -> BigQueryBackend:
     project = os.getenv("GOOGLE_CLOUD_PROJECT")
     if not project:
         pytest.skip("GOOGLE_CLOUD_PROJECT is not set")
-    return BigQueryBackend(project, os.getenv("BQ_LOCATION", "EU"))
+    return BigQueryBackend(
+        project,
+        os.getenv("BQ_LOCATION", "EU"),
+        impersonate=os.getenv("BQ_IMPERSONATE_SERVICE_ACCOUNT") or None,
+    )
 
 
 @pytest.mark.parametrize("metric", METRICS, ids=lambda m: m["name"])
@@ -74,3 +80,17 @@ def test_jobs_history_and_tables(bq: BigQueryBackend) -> None:
     assert tables["sessions_raw"].partition_column is None
     jobs = bq.recent_jobs(days=7, limit=20)
     assert any(j.labels.get("component") == "workload" for j in jobs), "run `make workload`"
+
+
+def test_service_account_cannot_write(bq: BigQueryBackend) -> None:
+    # The outer guardrail: even SQL that bypasses the validator cannot change data,
+    # because the service account only has dataViewer on the dataset (docs/IAM.md).
+    if not os.getenv("BQ_IMPERSONATE_SERVICE_ACCOUNT"):
+        pytest.skip("runs as the developer's own login; set BQ_IMPERSONATE_SERVICE_ACCOUNT")
+    # Forbidden (HTTP 403) from BigQuery itself: a failure to get the token would be a
+    # different exception and must not count as "write denied".
+    with pytest.raises(Forbidden, match="(?i)permission|access denied"):
+        bq.client.query(
+            "CREATE TABLE voltgrid.should_not_exist AS SELECT 1 AS x",
+            job_config=bigquery.QueryJobConfig(maximum_bytes_billed=10_000_000),
+        ).result()

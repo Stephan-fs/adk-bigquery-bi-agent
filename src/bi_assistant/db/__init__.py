@@ -22,5 +22,9 @@ def get_backend() -> Backend:
         project = os.getenv("GOOGLE_CLOUD_PROJECT")
         if not project:
             raise RuntimeError("BACKEND=bigquery needs GOOGLE_CLOUD_PROJECT")
-        return BigQueryBackend(project, os.getenv("BQ_LOCATION", "EU"))
+        return BigQueryBackend(
+            project,
+            os.getenv("BQ_LOCATION", "EU"),
+            impersonate=os.getenv("BQ_IMPERSONATE_SERVICE_ACCOUNT") or None,
+        )
     raise RuntimeError(f"unknown BACKEND {backend!r}; expected postgres or bigquery")

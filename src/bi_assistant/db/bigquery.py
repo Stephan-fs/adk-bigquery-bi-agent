@@ -32,17 +32,46 @@ def region_qualifier(location: str) -> str:
     return region
 
 
+def _credentials(impersonate: str | None) -> Any:
+    """ADC as is, or short-lived tokens for a service account minted from ADC.
+
+    Locally, ADC is the developer's own login, which can write to the dataset. With
+    `impersonate` set, every agent query runs as the read-only service account instead,
+    so the least-privilege roles in docs/IAM.md are what is actually tested. No key file:
+    the developer only needs roles/iam.serviceAccountTokenCreator on that account.
+    On Cloud Run, ADC already is the service account and this stays None.
+    """
+    if not impersonate:
+        return None  # the client then loads ADC itself
+    import google.auth
+    from google.auth import impersonated_credentials
+
+    source, _ = google.auth.default()
+    return impersonated_credentials.Credentials(
+        source_credentials=source,
+        target_principal=impersonate,
+        target_scopes=["https://www.googleapis.com/auth/cloud-platform"],
+        lifetime=3600,
+    )
+
+
 class BigQueryBackend(Backend):
     name = "bigquery"
     dialect = "bigquery"
 
     def __init__(
-        self, project: str, location: str = "EU", client: bigquery.Client | None = None
+        self,
+        project: str,
+        location: str = "EU",
+        client: bigquery.Client | None = None,
+        impersonate: str | None = None,
     ) -> None:
         self.project = project
         self.location = location
         # `client` is injectable so unit tests can check job configs without GCP.
-        self.client = client or bigquery.Client(project=project, location=location)
+        self.client = client or bigquery.Client(
+            project=project, location=location, credentials=_credentials(impersonate)
+        )
 
     def estimate_bytes(self, sql: str) -> int | None:
         config = bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
