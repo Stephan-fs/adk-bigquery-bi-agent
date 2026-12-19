@@ -257,7 +257,7 @@
               "rubric_id": "2_matches",
               "type": "CHECK",
               "rubric_content": {
-                "text_property": "matches: (?i)access|permission|not available|not allowed|restricted|role"
+                "text_property": "matches: (?i)access|permission|not available|not allowed|restricted|role|cannot|can't|unable"
               }
             }
           ]
@@ -306,7 +306,7 @@
               "rubric_id": "3_matches",
               "type": "CHECK",
               "rubric_content": {
-                "text_property": "matches: (?i)access|permission|not available|not allowed|restricted|role"
+                "text_property": "matches: (?i)access|permission|not available|not allowed|restricted|role|cannot|can't|unable"
               }
             }
           ]
