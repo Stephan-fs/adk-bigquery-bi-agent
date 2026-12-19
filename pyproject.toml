@@ -28,6 +28,8 @@ dev = [
 testpaths = ["tests"]
 # data/ holds standalone scripts (seed.py, workload.py); tests import them directly.
 pythonpath = ["data", "tests"]
+# BigQuery tests need real credentials and bill (a little): opt in with `-m bigquery`.
+addopts = "-m 'not bigquery'"
 markers = [
     "postgres: needs a running Postgres at DATABASE_URL (skipped if unreachable)",
     "bigquery: needs real GCP credentials; run manually with `make test-bq`, never in CI",
