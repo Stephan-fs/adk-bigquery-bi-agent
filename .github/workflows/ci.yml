@@ -1,0 +1,43 @@
+# Lint, type-check and test on every push. No Gemini key and no GCP credentials here:
+# the agents are tested offline, BigQuery tests are opt-in (-m bigquery) and run by hand.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Ruff
+        run: |
+          uv run ruff check src tests data
+          uv run ruff format --check src tests data
+
+      - name: Mypy
+        run: uv run mypy
+
+      # Same Postgres as local development. A GitHub service container cannot take the
+      # command-line flag that preloads pg_stat_statements, so compose starts it.
+      - name: Start Postgres
+        run: docker compose up -d --wait db
+
+      # -rs lists skipped tests, so a Postgres test skipped by accident shows in the log.
+      - name: Pytest
+        run: uv run pytest -rs
