@@ -12,12 +12,11 @@ BigQuery is the primary platform, and Postgres in Docker is a local fallback.
   query patterns, and recommends `PARTITION BY` / `CLUSTER BY` DDL and query rewrites. It
   only recommends: it has no tool that executes SQL.
 
-> **About this project.** This is a reference implementation. It is inspired by the
-> public Renault Group EV analytics case, and by the BigQuery cost and observability
-> agent work I have done on real projects. It is rebuilt from scratch: there is no client
-> code or data in it. All data is synthetic, for a fictional French EV charging operator
-> called "VoltGrid". The numbers on this page come from this repo's own runs. None of
-> them describe business impact.
+> **About this project.** This is a reference implementation, inspired by the BigQuery
+> cost and observability agent work I have done on real projects. It is built from
+> scratch: there is no client code or data in it. All data is synthetic, for a fictional
+> French EV charging operator called "VoltGrid". The numbers on this page come from this
+> repo's own runs. None of them describe business impact.
 
 ## Architecture
 
@@ -104,6 +103,30 @@ To run everything in Docker instead: `docker compose up --build`, after `make se
    create tables and job history. Then `make run`: agent queries run as the service
    account. `make test-bq` checks the setup, including that the service account cannot
    write.
+
+## Deploy to Google Cloud Run
+
+[docs/DEPLOY.md](docs/DEPLOY.md) is a step-by-step guide, about 15 minutes, with every
+flag explained. In short:
+
+```bash
+gcloud run deploy voltgrid-bi --source . --region europe-west1 \
+  --service-account voltgrid-bi-agent@$PROJECT.iam.gserviceaccount.com \
+  --no-allow-unauthenticated \
+  --set-secrets GOOGLE_API_KEY=gemini-api-key:latest \
+  --set-env-vars BACKEND=bigquery,GOOGLE_CLOUD_PROJECT=$PROJECT,VOLTGRID_ROLE=finance,...
+gcloud run services proxy voltgrid-bi --region europe-west1 --port 8080
+```
+
+- **Same image as local Docker.** It is built from the repo's `Dockerfile` and listens
+  on Cloud Run's `$PORT`.
+- **Least privilege.** It runs as the read-only service account, with no key file.
+- **Key in Secret Manager.** The Gemini key comes from there, not from the image.
+- **Private.** It is reachable only through IAM and the local proxy, because `adk web`
+  has no login.
+- **Needs billing.** Cloud Run requires a billing account, which the BigQuery sandbox
+  does not have. The container was tested locally in the Cloud Run configuration; the
+  repo has not been deployed to a live service.
 
 ## Example questions with real output
 
@@ -255,14 +278,15 @@ The full list is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-changes-at-
 - **Auth.** Real user authentication, with the role mapped from the user's group.
 - **Database-side limits.** One service account per team, or BigQuery column-level
   security, so the validator is not the only per-role control.
-- **Secrets.** Keep the Gemini key in Secret Manager, or use Vertex AI with the service
-  account and no API key at all.
+- **Secrets.** The Cloud Run setup already keeps the Gemini key in Secret Manager.
+  The next step is Vertex AI with the service account, so there is no API key at all.
 - **Caching.** Enable ADK `context_cache_config` (ADK warns that every transfer re-sends
   the prompt uncached), and cache answers per role and question.
 - **Cost control.** A budget alert, per-team query quotas, and a spend dashboard by the
   `role` label every job already carries.
-- **Monitoring.** A persistent session store, logs shipped to Cloud Logging, and alerts
-  on blocked queries, latency and token use.
+- **Monitoring.** A persistent session store (sessions are in memory today), alerts on
+  blocked queries, latency and token use. On Cloud Run the JSON logs already go to Cloud
+  Logging.
 
 ## Repository layout
 
@@ -276,5 +300,5 @@ src/bi_assistant/
   observability.py, eval_checks.py, schemas.py, agent.py (ADK App)
 evals/           evalset.json, test_config.json, README.md with results
 tests/           offline unit tests; Postgres and BigQuery integration tests
-docs/            ARCHITECTURE.md, IAM.md
+docs/            ARCHITECTURE.md, IAM.md, DEPLOY.md (Cloud Run)
 ```
