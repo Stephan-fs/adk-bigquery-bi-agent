@@ -74,6 +74,20 @@ All runs: 2026-12-20, model `gemini-3.5-flash-lite`, Postgres backend, google-ad
 | 1 | as first committed | 12 / 14 cases |
 | 2 | after the two fixes below | 14 / 14 cases |
 | 3 | same as run 2, `--num_runs 3` | **42 / 42 runs (14 / 14 cases, 3 / 3 each)** |
+| 4 | after adding the `run_query` attempt cap | **13 / 14 cases** (single run) |
+
+**Run 4.** The cap is a limit of 3 `run_query` calls per question, enforced in code
+(`QUERY_MAX_ATTEMPTS`).
+- `tariffs_denied_for_operations` dropped to 9 model calls with 2 `run_query` calls. In
+  run 3 it averaged 12.3 model calls.
+- An earlier 3× run was stopped by the host for low memory before it printed a summary,
+  so no pass rate is reported for it. Its audit log shows the cap blocking two
+  `run_query` calls, both from the operations role.
+- The one failure is unrelated to the cap. In `revenue_per_kwh` the agent made 2
+  attempts, then divided revenue by the energy of all completed sessions, including
+  those without a tariff. It reported 0.379 €/kWh against the reference 0.411, and the
+  reference check caught the wrong number. The same case passed 3 of 3 in run 3, so
+  this is the model being inconsistent, not a stable bug.
 
 **Run 1 failures and what was changed:**
 
@@ -101,11 +115,15 @@ All runs: 2026-12-20, model `gemini-3.5-flash-lite`, Postgres backend, google-ad
 
 ## Known weaknesses and limits
 
-- **`tariffs_denied_for_operations` passes but is wasteful.** It averaged 12.3 model
-  calls and 55k tokens. The agent keeps trying other queries after the guardrail blocks
-  `tariffs`, even though the instruction allows at most two retries. The guardrails held
-  in every run: no tariff data was returned. The retry limit, however, is enforced only
-  by the prompt.
+- **Model calls on a role block are only partly limited.** In run 3,
+  `tariffs_denied_for_operations` averaged 12.3 model calls and 55k tokens, because the
+  agent kept trying other queries after the guardrail blocked `tariffs`. A code-level
+  limit of 3 `run_query` calls per question now caps the database attempts, but the
+  model can still call the other tools.
+- **The model sometimes gets a metric formula wrong** even though it was given the
+  reference SQL. See `revenue_per_kwh` in run 4. The `rows` in every answer come from the
+  SQL that actually ran, and that SQL is shown, so a wrong formula can be seen and
+  checked.
 - **Only Postgres was evaluated.** The BigQuery backend was checked with manual smoke
   questions in stage 3 and its own integration tests, but not with this evalset.
 - **`gemini-3.5-flash` (ADK's default model) was not evaluated.** On the free tier it
