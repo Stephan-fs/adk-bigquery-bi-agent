@@ -15,3 +15,22 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # The assistant itself (`docker compose up --build`). `make db` starts only Postgres.
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env  # GOOGLE_API_KEY; read at runtime, never copied into the image
+        required: false
+    environment:
+      # Inside the compose network Postgres is "db", not localhost. BigQuery mode would
+      # also need ADC credentials mounted into the container, so compose runs Postgres.
+      BACKEND: postgres
+      DATABASE_URL: postgresql://voltgrid:voltgrid@db:5432/voltgrid
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs  # request and audit logs stay readable by `make stats`

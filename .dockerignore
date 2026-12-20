@@ -1,0 +1,11 @@
+# Keep secrets, local state and caches out of the build context and the image.
+.env
+.git
+.venv
+logs
+**/.adk
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache
+CLAUDE.md
