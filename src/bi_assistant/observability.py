@@ -205,4 +205,3 @@ def summarize(requests: list[dict[str, Any]], queries: list[dict[str, Any]]) -> 
 
 def main() -> None:
     print(summarize(_read(request_log_path()), _read(audit_log_path())))
-
