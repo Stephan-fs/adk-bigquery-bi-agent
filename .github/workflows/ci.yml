@@ -38,6 +38,12 @@ jobs:
       - name: Start Postgres
         run: docker compose up -d --wait db
 
+      # The adapter tests read seeded data and the pg_stat_statements history.
+      - name: Seed and run the workload
+        run: |
+          uv run python data/seed.py
+          uv run python data/workload.py
+
       # -rs lists skipped tests, so a Postgres test skipped by accident shows in the log.
       - name: Pytest
         run: uv run pytest -rs
