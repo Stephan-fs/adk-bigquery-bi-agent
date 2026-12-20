@@ -40,8 +40,10 @@ Nothing in this repo reads a JSON key, and none should ever be created.
   `src/bi_assistant/db/bigquery.py`). Every agent query then runs with the service
   account's least-privilege roles, which is the same as in production. Without that
   variable, queries run as you.
-- **On Cloud Run** (optional stage 7): attach the service account to the service. ADC
-  then *is* the service account, no impersonation is needed, and no secret is stored.
+- **On Cloud Run** ([DEPLOY.md](DEPLOY.md)): the service runs as this service account
+  (`--service-account`). ADC then *is* the service account, so no impersonation is
+  needed and no key is stored. The only secret, the Gemini key, is in Secret Manager,
+  and only this account has `roles/secretmanager.secretAccessor` on it.
 
 `make seed` and `make workload` run as **you**, not as the service account: they create
 tables and generate job history, and the agent must not be able to do either.
