@@ -34,5 +34,7 @@ RUN useradd --create-home --uid 1000 app && mkdir -p logs && chown app logs
 USER app
 
 EXPOSE 8000
-# 0.0.0.0 so the port is reachable from outside the container.
-CMD ["adk", "web", "--host", "0.0.0.0", "--port", "8000", "src/bi_assistant"]
+# 0.0.0.0 so the port is reachable from outside the container. Cloud Run tells the
+# container which port to listen on through $PORT; locally it is unset, so 8000.
+# Shell form to expand the variable; exec so adk gets the stop signals directly.
+CMD exec adk web --host 0.0.0.0 --port "${PORT:-8000}" src/bi_assistant

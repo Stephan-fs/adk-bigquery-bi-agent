@@ -1,0 +1,17 @@
+# Files `gcloud run deploy --source .` must not upload to Cloud Build.
+# Written out explicitly (gcloud would otherwise derive it from .gitignore) so it is
+# obvious that the API key in .env and local state never leave the machine.
+.gcloudignore
+.git
+.gitignore
+.env
+.venv/
+logs/
+**/.adk/
+**/__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+CLAUDE.md
+*.json.key
+service-account*.json
