@@ -29,9 +29,18 @@ def run_query(
     limits: CostLimits,
     request_id: str,
     confirmed: bool = False,
+    attempt: int = 1,
 ) -> QueryOutcome:
+    """`attempt` is this call's number within the user's turn (1 = first try)."""
     start = time.perf_counter()
-    outcome = _run(sql, role, backend, limits, request_id, confirmed)
+    if attempt > limits.max_attempts:
+        outcome = QueryOutcome(
+            status="blocked",
+            reason=f"query attempt limit reached ({limits.max_attempts} per question); "
+            "do not call run_query again: answer with what you have or explain the problem",
+        )
+    else:
+        outcome = _run(sql, role, backend, limits, request_id, confirmed)
     audit(
         {
             "request_id": request_id,

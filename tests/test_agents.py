@@ -158,6 +158,33 @@ def test_rejected_query_never_runs(fake_db: FakeBackend) -> None:
     assert fake_db.estimated == [] and fake_db.executed == []
 
 
+def test_fourth_attempt_in_a_turn_is_blocked_without_touching_the_db(
+    fake_db: FakeBackend,
+) -> None:
+    ctx = FakeToolContext()
+    for _ in range(3):
+        assert adk_tools.run_query(SQL, ctx)["status"] == "ok"  # type: ignore[arg-type]
+    out = adk_tools.run_query(SQL, ctx)  # type: ignore[arg-type]
+    assert out["status"] == "blocked" and "attempt limit" in out["reason"]
+    assert len(fake_db.estimated) == 3 and len(fake_db.executed) == 3
+
+
+def test_new_turn_resets_the_attempt_count(fake_db: FakeBackend) -> None:
+    ctx = FakeToolContext()
+    ctx.state["query_attempts"] = 3
+    common.start_analyst_turn(ctx)  # type: ignore[arg-type]
+    assert adk_tools.run_query(SQL, ctx)["status"] == "ok"  # type: ignore[arg-type]
+    assert ctx.state["query_attempts"] == 1
+
+
+def test_approval_recall_is_not_a_new_attempt(fake_db: FakeBackend) -> None:
+    fake_db.estimate = 100 * MB
+    ctx = FakeToolContext(confirmation=SimpleNamespace(confirmed=True))
+    ctx.state["query_attempts"] = 3  # the costly query was the third attempt
+    assert adk_tools.run_query(SQL, ctx)["status"] == "ok"  # type: ignore[arg-type]
+    assert ctx.state["query_attempts"] == 3
+
+
 # ---------------------------------------------------------------- final answer patch
 
 

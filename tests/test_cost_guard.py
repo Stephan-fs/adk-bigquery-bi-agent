@@ -28,9 +28,11 @@ def test_decide(estimate: int | None, confirmed: bool, verdict: Verdict) -> None
 def test_limits_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("COST_MAX_BYTES_BILLED", "123")
     monkeypatch.setenv("QUERY_TIMEOUT_S", "2.5")
+    monkeypatch.setenv("QUERY_MAX_ATTEMPTS", "5")
     limits = CostLimits.from_env()
     assert limits.max_bytes_billed == 123
     assert limits.timeout_s == 2.5
+    assert limits.max_attempts == 5
     assert limits.max_rows == CostLimits().max_rows
 
 

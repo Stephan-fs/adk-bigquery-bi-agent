@@ -26,6 +26,7 @@ from bi_assistant.guardrails.roles import ROLES
 
 ROLE_KEY = "role"
 LAST_QUERY_KEY = "last_query"  # the last successful query of the current turn
+ATTEMPTS_KEY = "query_attempts"  # run_query calls in the current turn
 PARIS = ZoneInfo("Europe/Paris")
 
 # Not ADK's own default (gemini-3.5-flash in 2.17.1): on the Gemini free tier that model
@@ -97,6 +98,7 @@ def init_session(callback_context: CallbackContext) -> None:
 def start_analyst_turn(callback_context: CallbackContext) -> None:
     """before_agent_callback of the SQL analyst: forget the previous turn's results."""
     callback_context.state[LAST_QUERY_KEY] = None
+    callback_context.state[ATTEMPTS_KEY] = 0
 
 
 def enforce_executed_results(

@@ -27,6 +27,9 @@ class CostLimits:
     max_rows: int = 1000  # rows fetched from the database
     rows_to_model: int = 50  # rows passed back to the LLM and shown in the answer
     timeout_s: float = 30.0
+    # run_query calls per user turn: the first try plus two retries. Without a cap the
+    # model kept probing other queries after a role block (12 calls on one question).
+    max_attempts: int = 3
 
     @classmethod
     def from_env(cls) -> CostLimits:
@@ -37,6 +40,7 @@ class CostLimits:
             max_rows=int(os.getenv("QUERY_MAX_ROWS", d.max_rows)),
             rows_to_model=int(os.getenv("QUERY_ROWS_TO_MODEL", d.rows_to_model)),
             timeout_s=float(os.getenv("QUERY_TIMEOUT_S", d.timeout_s)),
+            max_attempts=int(os.getenv("QUERY_MAX_ATTEMPTS", d.max_attempts)),
         )
 
 

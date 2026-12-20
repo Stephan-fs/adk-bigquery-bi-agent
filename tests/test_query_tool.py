@@ -97,3 +97,13 @@ def test_every_attempt_is_audited(audit_log: Path) -> None:
     for r in lines:
         assert required <= set(r)
     assert lines[1]["executed_sql"] is None and "DELETE" in lines[1]["reason"]
+
+
+def test_attempt_over_the_limit_is_blocked_and_audited(audit_log: Path) -> None:
+    backend = FakeBackend()
+    out = run_query(
+        GOOD_SQL, role="finance", backend=backend, limits=LIMITS, request_id="req-1", attempt=4
+    )
+    assert out.status == "blocked" and "attempt limit" in (out.reason or "")
+    assert backend.estimated == [] and backend.executed == []
+    assert audit_lines(audit_log)[-1]["status"] == "blocked"
