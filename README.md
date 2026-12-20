@@ -39,7 +39,9 @@ flowchart LR
   `transfer_to_agent`.
 - **One structured response.** Every answer is an `AnalystResponse` (pydantic) with
   these fields: `answer`, `sql`, `rows`, `assumptions`, `confidence`, `estimated_bytes`,
-  `recommendations`, `chart` and `clarifying_question`.
+  `recommendations`, `chart` and `clarifying_question`. The chat shows it as Markdown:
+  the answer, a table of rows, recommendations, assumptions and the formatted SQL. API
+  clients get the same fields as JSON in the event's `custom_metadata["analyst_response"]`.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request flow, design decisions,
 trade-offs, and what changes at scale.
@@ -106,8 +108,9 @@ To run everything in Docker instead: `docker compose up --build`, after `make se
 ## Example questions with real output
 
 Run on 2026-12-20 with model `gemini-3.5-flash-lite`, on the seed loaded that day.
-"Last month" is November 2026. The JSON below is trimmed: the full `sql` field is
-omitted.
+"Last month" is November 2026. Shown below is the structured `AnalystResponse`, which
+API clients receive. The chat UI shows the same content as Markdown. The JSON is
+trimmed: the full `sql` field is omitted.
 
 **Finance role: "How much revenue did we lose on failed charging sessions last month?"**
 Asked on both backends, with the same answer:
@@ -220,6 +223,7 @@ deterministic.
 |---|---|---|---|
 | 2026-12-20 | gemini-3.5-flash-lite | Postgres | 42 / 42 runs (14 cases × 3) |
 | 2026-12-20, after adding the query attempt cap | gemini-3.5-flash-lite | Postgres | 13 / 14 (single run) |
+| 2026-12-20, after showing answers as Markdown | gemini-3.5-flash-lite | Postgres | 14 / 14 (single run) |
 
 The failure in the second run was a real model error: revenue per kWh computed over the
 wrong sessions. The reference check caught it. Details of every run, what was changed

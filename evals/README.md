@@ -75,6 +75,7 @@ All runs: 2026-12-20, model `gemini-3.5-flash-lite`, Postgres backend, google-ad
 | 2 | after the two fixes below | 14 / 14 cases |
 | 3 | same as run 2, `--num_runs 3` | **42 / 42 runs (14 / 14 cases, 3 / 3 each)** |
 | 4 | after adding the `run_query` attempt cap | **13 / 14 cases** (single run) |
+| 5 | after showing answers as Markdown in chat | **14 / 14 cases** (single run) |
 
 **Run 4.** The cap is a limit of 3 `run_query` calls per question, enforced in code
 (`QUERY_MAX_ATTEMPTS`).
@@ -88,6 +89,10 @@ All runs: 2026-12-20, model `gemini-3.5-flash-lite`, Postgres backend, google-ad
   those without a tariff. It reported 0.379 €/kWh against the reference 0.411, and the
   reference check caught the wrong number. The same case passed 3 of 3 in run 3, so
   this is the model being inconsistent, not a stable bug.
+
+**Run 5.** The chat message is now Markdown, so the checks read the structured answer
+from the `set_model_response` tool result instead of the final text. That result
+already carries the executed `sql` and `rows`.
 
 **Run 1 failures and what was changed:**
 

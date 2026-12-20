@@ -71,6 +71,10 @@ by the finance role.
    an `after_tool_callback`, then overwrites `sql`, `rows` and `estimated_bytes` with what
    actually ran. The model can word the answer, but it cannot change the numbers or
    report a query it did not run.
+7. **`MarkdownAnswerPlugin`** (`presentation.py`) replaces the final JSON message with
+   Markdown for the chat. The structured answer moves to the event's
+   `custom_metadata["analyst_response"]`. Table cells are database content, so `<`, `>`
+   and `|` are escaped.
 
 ## Defense in depth
 
@@ -143,8 +147,12 @@ the reference SQL gets it right.
 - **Default model `gemini-3.5-flash-lite`, not ADK's default `gemini-3.5-flash`.** The
   free tier allows 20 requests per day for `flash`, and one eval run needs about 56.
   Set `GEMINI_MODEL` to change it.
-- **An App plugin for request logs, not per-agent callbacks.** A request crosses agents,
-  and the plugin sees all of them.
+- **App plugins, not per-agent callbacks, for request logs and Markdown answers.** A
+  request crosses agents, and a plugin sees all of them.
+- **`adk web` is ADK's development UI, used as is.** Its call, video-call and "Deploy
+  this agent" buttons are built into the 2.17.1 front end, and no flag or runtime
+  setting turns them off. This repo does not patch the installed package. A user-facing
+  front end (for example the optional Slack interface) would replace it.
 
 ## What changes at scale or in production
 
