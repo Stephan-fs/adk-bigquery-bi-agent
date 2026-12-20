@@ -24,7 +24,7 @@ from functools import cache
 from typing import Any
 
 from google.adk.evaluation.conversation_scenarios import ConversationScenario
-from google.adk.evaluation.eval_case import Invocation, get_all_tool_calls
+from google.adk.evaluation.eval_case import Invocation, get_all_tool_calls, get_all_tool_responses
 from google.adk.evaluation.eval_metrics import EvalMetric, EvalStatus
 from google.adk.evaluation.eval_rubrics import Rubric, RubricScore
 from google.adk.evaluation.evaluator import EvaluationResult, PerInvocationResult
@@ -167,14 +167,29 @@ def run_check(
 
 
 def _final(invocation: Invocation) -> tuple[dict[str, Any], str]:
-    """The structured answer (AnalystResponse JSON) and its raw text."""
+    """The structured answer and the text the checks search.
+
+    The structured answer is the result of the last set_model_response call: it carries
+    the executed sql/rows (see enforce_executed_results), and the chat message itself is
+    Markdown (see presentation.py). The searched text is both, so a regex finds a value
+    whether it is in a field or in the displayed message.
+    """
     content = invocation.final_response
-    raw = "".join(p.text or "" for p in (content.parts or [])) if content else ""
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError:
-        parsed = None
-    return (parsed if isinstance(parsed, dict) else {"answer": raw}), raw
+    shown = "".join(p.text or "" for p in (content.parts or [])) if content else ""
+    results = [
+        r.response
+        for r in get_all_tool_responses(invocation.intermediate_data)
+        if r.name == "set_model_response" and isinstance(r.response, dict)
+    ]
+    if results:
+        structured = results[-1]
+    else:  # e.g. a hand-written invocation: the final text is the JSON itself
+        try:
+            parsed = json.loads(shown)
+        except json.JSONDecodeError:
+            parsed = None
+        structured = parsed if isinstance(parsed, dict) else {"answer": shown}
+    return structured, json.dumps(structured, ensure_ascii=False, default=str) + "\n" + shown
 
 
 def _score_invocation(actual: Invocation, rubrics: list[Rubric]) -> list[RubricScore]:

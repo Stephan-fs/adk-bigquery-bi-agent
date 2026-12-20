@@ -157,3 +157,24 @@ def test_evalset_is_valid_and_uses_only_known_checks() -> None:
                 assert name in names, (case.eval_id, name)
                 if name == "reference":
                     assert arg.strip() in eval_checks.REFERENCES
+
+
+def test_structured_answer_comes_from_set_model_response_not_the_chat_text() -> None:
+    patched = {
+        "answer": "ok",
+        "rows": [{"lost": "10686.19"}],
+        "sql": "SELECT 1",
+        "confidence": "high",
+    }
+    inv = Invocation(
+        user_content=types.Content(role="user", parts=[types.Part(text="q")]),
+        # The chat shows Markdown (presentation.py), not JSON.
+        final_response=types.Content(role="model", parts=[types.Part(text="**ok** | 10,686.19 |")]),
+        intermediate_data=IntermediateData(
+            tool_uses=[types.FunctionCall(name="set_model_response", args={"answer": "ok"})],
+            tool_responses=[types.FunctionResponse(name="set_model_response", response=patched)],
+        ),
+    )
+    response, raw = eval_checks._final(inv)
+    assert response == patched
+    assert "10,686.19" in raw and '"sql": "SELECT 1"' in raw
